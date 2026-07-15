@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manual Avançado: Gestão e Controle de Estoques</title>
+    <style>
+        :root {
+            --primary: #0f172a;
+            --bg-light: #f8fafc;
+            --text-dark: #1e293b;
+            --white: #ffffff;
+            
+            /* Paleta Vibrante de Cores de Seções */
+            --color-1: #3b82f6; /* Azul Dinâmico (Estoque) */
+            --color-2: #ec4899; /* Rosa Choque (Giro e Níveis) */
+            --color-3: #f59e0b; /* Amarelo Âmbar (Inventário) */
+            --color-4: #10b981; /* Verde Esmeralda (Classificação e Ressuprimento) */
+            --color-5: #8b5cf6; /* Roxo Moderno (Sistemas e Métodos) */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            line-height: 1.6;
+        }
+
+        /* Navbar e Menu Hamburger */
+        .navbar {
+            background-color: var(--primary);
+            color: var(--white);
+            padding: 1rem 2rem;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+
+        .navbar-brand {
+            font-weight: 800;
+            font-size: 1.2rem;
+            letter-spacing: 0.5px;
+        }
+
+        .hamburger {
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            z-index: 1100;
+        }
+
+        .hamburger span {
+            display: block;
+            width: 28px;
+            height: 3px;
+            background-color: var(--white);
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 1.5rem;
+            list-style: none;
+        }
+
+        .nav-menu a {
+            color: #94a3b8;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: color 0.3s;
+        }
+
+        .nav-menu a:hover, .nav-menu a.active {
+            color: var(--white);
+        }
+
+        /* Container Principal */
+        .container {
+            max-width: 1200px;
+            margin: 80px auto 0;
+            padding: 2rem;
+        }
+
+        /* Header Principal */
+        header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            color: var(--white);
+            padding: 4rem 3rem;
+            border-radius: 24px;
+            margin-bottom: 3rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: url('https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1200&q=80') center/cover no-repeat;
+            opacity: 0.15;
+            filter: grayscale(100%);
+        }
+
+        header h1 {
+            font-size: 2.8rem;
+            font-weight: 900;
+            margin-bottom: 1rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        header p {
+            font-size: 1.2rem;
+            color: #cbd5e1;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Grid de Layout Aberto */
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 3rem;
+        }
+
+        /* Cards de Seção */
+        section {
+            background: var(--white);
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.04);
+            border: 1px solid rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease;
+        }
+
+        section:hover {
+            transform: translateY(-4px);
+        }
+
+        .section-banner {
+            height: 220px;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            padding: 2.5rem;
+        }
+
+        .section-banner::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to top, rgba(0,0,0,0.85) 30%, rgba(0,0,0,0.2));
+            z-index: 1;
+        }
+
+        .section-header-tag {
+            color: var(--white);
+            z-index: 2;
+        }
+
+        .section-header-tag h2 {
+            font-size: 1.8rem;
+            font-weight: 800;
+        }
+
+        .section-content {
+            padding: 3rem;
+        }
+
+        /* Cores Temáticas por Seção */
+        #introducao-estoque { border-top: 8px solid var(--color-1); }
+        #tecnicas-controle-1 { border-top: 8px solid var(--color-2); }
+        #tecnicas-controle-2 { border-top: 8px solid var(--color-3); }
+        #tecnicas-controle-3 { border-top: 8px solid var(--color-4); }
+        #sistemas-armazenamento { border-top: 8px solid var(--color-5); }
+
+        h3 {
+            font-size: 1.4rem;
+            margin: 2rem 0 1rem;
+            color: var(--primary);
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 0.5rem;
+        }
+
+        h4 {
+            font-size: 1.15rem;
+            margin: 1.5rem 0 0.5rem;
+            color: #334155;
+        }
+
+        p {
+            margin-bottom: 1.25rem;
+            color: #475569;
+            font-size: 1.05rem;
+            text-align: justify;
+        }
+
+        /* Imagens Temáticas Integradas */
+        .img-container {
+            width: 100%;
+            max-width: 750px;
+            margin: 2rem auto;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            border: 3px solid #f1f5f9;
+        }
+
+        .img-container img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        /* Fórmulas Matemáticas */
+        .math-block {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin: 1.5rem 0;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: var(--primary);
+            text-align: center;
+        }
+
+        #tecnicas-controle-1 .math-block { border-left: 5px solid var(--color-2); }
+        #tecnicas-controle-2 .math-block { border-left: 5px solid var(--color-3); }
+        #tecnicas-controle-3 .math-block { border-left: 5px solid var(--color-4); }
+
+        /* Blocos de Casos Reais */
+        .real-example {
+            background-color: #f0fdf4;
+            border-left: 5px solid #22c55e;
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin: 1.5rem 0;
+        }
+
+        .real-example strong {
+            color: #15803d;
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .real-example p {
+            margin: 0;
+            font-size: 0.98rem;
+            color: #166534;
+            font-style: italic;
+        }
+
+        /* Tabelas */
+        .table-responsive {
+            overflow-x: auto;
+            margin: 1.5rem 0;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--white);
+        }
+
+        th, td {
+            padding: 1.25rem;
+            text-align: left;
+            font-size: 1rem;
+        }
+
+        th {
+            background-color: var(--primary);
+            color: var(--white);
+            font-weight: 700;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+
+        /* Checklists */
+        .checklist {
+            list-style: none;
+            margin: 1.5rem 0;
+        }
+
+        .checklist li {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            background: #f8fafc;
+            margin-bottom: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid #e2e8f0;
+        }
+
+        .checklist li:hover {
+            background: #f1f5f9;
+        }
+
+        .checklist input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: var(--color-4);
+            cursor: pointer;
+        }
+
+        .checklist li.checked {
+            text-decoration: line-through;
+            opacity: 0.65;
+        }
+
+        /* Responsividade */
+        @media (max-width: 992px) {
+            .hamburger {
+                display: flex;
+            }
+
+            .nav-menu {
+                position: fixed;
+                left: -100%;
+                top: 60px;
+                flex-direction: column;
+                background-color: var(--primary);
+                width: 100%;
+                height: calc(100vh - 60px);
+                text-align: center;
+                transition: 0.3s;
+                padding: 2rem;
+                gap: 2rem;
+            }
+
+            .nav-menu.active {
+                left: 0;
+            }
+
+            .container {
+                padding: 1rem;
+            }
+
+            header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Menu Superior com Hamburger -->
+    <nav class="navbar">
+        <div class="navbar-brand">LOGÍSTICA EXCELÊNCIA</div>
+        <button class="hamburger" id="hamburger-btn">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <ul class="nav-menu" id="nav-menu">
+            <li><a href="#introducao-estoque" class="nav-link">1. Almoxarifado</a></li>
+            <li><a href="#tecnicas-controle-1" class="nav-link">2. Controle</a></li>
+            <li><a href="#tecnicas-controle-2" class="nav-link">3. Níveis</a></li>
+            <li><a href="#tecnicas-controle-3" class="nav-link">4. Curva ABC</a></li>
+            <li><a href="#sistemas-armazenamento" class="nav-link">5. Armazenagem</a></li>
+        </ul>
+    </nav>
+
+    <!-- Container Principal -->
+    <div class="container">
+        <header>
+            <h1>Tratado de Gestão Patrimonial de Estoques</h1>
+            <p>Modelagem Matemática, Controle de Almoxarifado e Diretrizes Práticas de Armazenagem</p>
+        </header>
+
+        <div class="grid-layout">
+            
+            <!-- SEÇÃO 1: CONCEITO DE ESTOQUE (ALMOXARIFADO) -->
+            <section id="introducao-estoque">
+                <div class="section-banner" style="background-image: url('https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1200&q=80');">
+                    <div class="section-header-tag">
+                        <h2>1. O Ecossistema do Almoxarifado</h2>
+                    </div>
+                </div>
+                <div class="section-content">
+                    <h3>1.1. Definição Técnica e Atuarial</h3>
+                    <p>No ambiente do almoxarifado, o estoque é definido como o conjunto de insumos, matérias-primas, peças de reposição e ferramentas armazenados de forma sistemática. O principal papel do almoxarife é assegurar a guarda, preservação física, classificação rigorosa e a distribuição ágil e segura desses itens sob demanda das linhas operacionais ou de manutenção.</p>
+                    
+                    <div class="img-container">
+                        <img src="https://images.unsplash.com/photo-1580674684081-7617fbf3d745?auto=format&fit=crop&w=800&q=80" alt="Almoxarife organizando e inspecionando peças industriais nas prateleiras">
+                    </div>
+
+                    <p>A organização física do almoxarifado impacta diretamente no tempo de localização de itens (picking time) e na prevenção de perdas por danos ou obsolescência. Manter a integridade de componentes de alto valor agregado é responsabilidade primária da gestão patrimonial interna.</p>
+
+                    <h3>1.2. Tipologia de Estoques no Almoxarifado</h3>
+                    <p>A classificação funcional das mercadorias estocadas determina como elas serão manuseadas e endereçadas dentro do almoxarifado:</p>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="background-color: var(--color-1); width: 25%;">Categoria</th>
+                                    <th style="background-color: var(--color-1);">Descrição Técnica</th>
+                                    <th style="background-color: var(--color-1); width: 30%;">Exemplo no Almoxarifado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Matéria-Prima</strong></td>
+                                    <td>Insumos básicos em estado bruto que alimentarão as linhas produtivas.</td>
+                                    <td>Chapas de alumínio, barras metálicas e fiação elétrica.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Ferramentaria</strong></td>
+                                    <td>Equipamentos de aperto, medição e suporte operacional de uso compartilhado.</td>
+                                    <td>Calibradores, chaves pneumáticas e multímetros.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>MRO (Manutenção, Reparo e Operação)</strong></td>
+                                    <td>Materiais consumíveis indiretos que garantem a operação dos maquinários.</td>
+                                    <td>Rolamentos, retentores, graxas e parafusos específicos.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Equipamentos de Proteção (EPIs)</strong></td>
+                                    <td>Itens de segurança de distribuição obrigatória e controlada.</td>
+                                    <td>Óculos de proteção, luvas nitrílicas e respiradores.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h3>1.3. Riscos de Estocagem no Almoxarifado</h3>
+                    <p>A falta de rigor na manutenção das instalações de almoxarifado expõe a empresa a riscos críticos:</p>
+                    <p>• <strong>Obsolescência Técnica:</strong> Peças de maquinários antigos que foram substituídos e continuam ocupando prateleiras úteis.<br>
+                    • <strong>Deterioração Química e Física:</strong> Falta de controle de umidade e temperatura que danifica componentes eletrônicos sensíveis, rolamentos ou fluidos químicos.<br>
+                    • <strong>Erros de Endereçamento:</strong> "Perda" de peças dentro do próprio almoxarifado devido ao registro de localização incorreto no sistema.</p>
+
+                    <h3>1.4. Importância e Sincronização</h3>
+                    <p>O almoxarifado atua como o coração de abastecimento interno da empresa. O fornecimento no tempo exato (Just in Time) para a equipe de manutenção ou para a linha de produção evita paradas forçadas de máquinas (downtime), que geram prejuízos milionários.</p>
+                    
+                    <div class="real-example">
+                        <strong>Exemplo Prático de Almoxarifado:</strong>
+                        <p>Em indústrias de manufatura contínua, um almoxarifado de MRO bem estruturado armazena motores elétricos reserva e peças críticas sob rigoroso código de localização. Quando uma falha elétrica ocorre em uma máquina principal, o almoxarife localiza e entrega a peça substituta em menos de 10 minutos, salvando o turno de trabalho.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SEÇÃO 2: GIRO, COBERTURA E RUPTURA -->
+            <section id="tecnicas-controle-1">
+                <div class="section-banner" style="background-image: url('https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=1200&q=80');">
+                    <div class="section-header-tag">
+                        <h2>2. Métricas de Controle de Fluxo</h2>
+                    </div>
+                </div>
+                <div class="section-content">
+                    <h3>2.1. Giro de Estoque no Almoxarifado</h3>
+                    <p>O Giro de Estoque adaptado ao almoxarifado monitora a velocidade com que os insumos e peças sobressalentes são requisitados pelas áreas internas e substituídos por novas compras.</p>
+                    <div class="math-block">
+                        Giro de Insumos = Custo das Peças Requisitadas / Valor Médio do Estoque do Almoxarifado
+                    </div>
+                    <p>Um giro de insumos bem balanceado indica que o almoxarifado não está retendo capital em peças obsoletas que raramente são utilizadas, mantendo apenas o necessário para a segurança operacional.</p>
+
+                    <div class="img-container">
+                        <img src="https://images.unsplash.com/photo-1553413719-8758712a865f?auto=format&fit=crop&w=800&q=80" alt="Organização manual de caixas menores e bins de peças para expedição interna">
+                    </div>
+
+                    <h3>2.2. Cobertura de Estoque (Estoque de Peças)</h3>
+                    <p>Mede a autonomia do almoxarifado para atender as manutenções corretivas e preventivas programadas com base no consumo histórico das equipes de campo.</p>
+                    <div class="math-block">
+                        Cobertura (em Dias) = Saldo Físico Atual / Consumo Diário Médio da Manutenção
+                    </div>
+                    
+                    <div class="real-example" style="background-color: #fdf2f8; border-left-color: var(--color-2); color: #9d174d;">
+                        <strong>Análise de Almoxarifado Industrial:</strong>
+                        <p>Peças sobressalentes importadas ou sob encomenda de alta complexidade exigem uma cobertura de estoque calculada em meses devido ao tempo de fabricação (lead time de importação). Componentes comuns, como parafusos e arruelas padrão, podem operar com coberturas muito menores devido à facilidade de aquisição local imediata.</p>
+                    </div>
+
+                    <h3>2.3. Ruptura de Estoque (Falta de Peça)</h3>
+                    <p>A ruptura no almoxarifado ocorre quando a equipe de manutenção ou produção vai retirar um item crítico cadastrado como "disponível" e se depara com a prateleira vazia, inviabilizando o serviço.</p>
+                    <div class="math-block">
+                        Índice de Ruptura de Almoxarifado (%) = (Requisições Não Atendidas / Total de Requisições Solicitadas) * 100
+                    </div>
+                </div>
+            </section>
+
+            <!-- SEÇÃO 3: NÍVEIS DE ESTOQUE E INVENTÁRIO -->
+            <section id="tecnicas-controle-2">
+                <div class="section-banner" style="background-image: url('https://images.unsplash.com/photo-1569025690938-a00729c9e1f9?auto=format&fit=crop&w=1200&q=80');">
+                    <div class="section-header-tag">
+                        <h2>3. Controle Dimensional e Auditorias Cíclicas</h2>
+                    </div>
+                </div>
+                <div class="section-content">
+                    <h3>2.4. Dimensionamento Científico das Prateleiras</h3>
+                    <p>O almoxarife deve dominar o cálculo de reposição para evitar o acúmulo desordenado ou o desabastecimento de itens essenciais de manutenção:</p>
+
+                    <h4>2.4.1. Estoque Mínimo (Segurança das Máquinas)</h4>
+                    <p>Nível mínimo de segurança para proteger a operação industrial contra falhas catastróficas imprevistas ou atrasos na entrega dos fornecedores de peças.</p>
+                    <div class="math-block">
+                        Estoque de Segurança = Consumo Diário de Peças * Lead Time de Compra (Dias)
+                    </div>
+
+                    <h4>2.4.2. Ponto de Pedido no Almoxarifado (PP)</h4>
+                    <p>O gatilho exato para que o almoxarife emita uma requisição de compra ao setor de suprimentos, garantindo que a nova carga chegue antes que o estoque de segurança seja violado.</p>
+                    <div class="math-block">
+                        Ponto de Pedido = (Consumo Diário * Lead Time de Fabricação) + Estoque de Segurança
+                    </div>
+
+                    <h4>2.4.3. Estoque Máximo de Prateleira</h4>
+                    <p>Limite volumétrico físico que o almoxarifado suporta armazenar para determinado item sem obstruir corredores ou sobrecarregar a estrutura de prateleiras.</p>
+                    <div class="math-block">
+                        Estoque Máximo = Capacidade Máxima do Gaveteiro / Bin Físico
+                    </div>
+
+                    <h3>2.5. Auditorias e Inventários Físicos</h3>
+                    <p>O inventário físico de almoxarifado é a ferramenta de controle que garante que o saldo computacional (WMS/ERP) seja idêntico ao número real de peças físicas nas prateleiras.</p>
+                    
+                    <div class="img-container">
+                        <img src="https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=800&q=80" alt="Almoxarife utilizando coletor de dados para auditar inventário cíclico">
+                    </div>
+
+                    <h4>2.5.1. Métodos de Contagem</h4>
+                    <p>• <strong>Contagem Geral:</strong> Realizada anualmente para auditoria fiscal e contábil, onde o almoxarifado costuma pausar os atendimentos para contagem total de parafusos, ferramentas e insumos.<br>
+                    • <strong>Inventário Cíclico:</strong> Contagem diária de pequenos grupos de itens (ex: apenas a gaveta de rolamentos na segunda, apenas fiação na terça), eliminando a necessidade de parar as requisições.</p>
+
+                    <h4>2.5.2. Acuracidade de Inventário (Divergências)</h4>
+                    <p>Mede a confiabilidade física das prateleiras. Erros graves de acuracidade geram compras duplicadas ou atrasos em reformas de máquinas.</p>
+                    <div class="math-block">
+                        Acuracidade do Almoxarifado (%) = (Itens sem Nenhuma Divergência / Total de Itens Auditados) * 100
+                    </div>
+
+                    <div class="real-example" style="background-color: #fef3c7; border-left-color: var(--color-3); color: #92400e;">
+                        <strong>Exemplo Prático de Acuracidade:</strong>
+                        <p>No almoxarifado de uma mineradora, os parafusos estruturais de alta resistência para caminhões fora de estrada devem possuir acuracidade de 100%. A divergência de apenas uma unidade no sistema pode manter um veículo pesado parado na oficina gerando severas perdas financeiras diárias.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SEÇÃO 4: CURVA ABC E ARMAZENAGEM DE PEQUENOS ITENS -->
+            <section id="tecnicas-controle-3">
+                <div class="section-banner" style="background-image: url('https://images.unsplash.com/photo-1587293852726-70cdb56c2866?auto=format&fit=crop&w=1200&q=80');">
+                    <div class="section-header-tag">
+                        <h2>4. Endereçamento e Curva ABC no Almoxarifado</h2>
+                    </div>
+                </div>
+                <div class="section-content">
+                    <h3>2.6. Curva ABC Aplicada a Peças de Manutenção</h3>
+                    <p>Permite organizar o almoxarifado fisicamente de forma inteligente. Itens com maior frequência de retirada ou de valor altíssimo de reposição devem ficar próximos à balcão de atendimento.</p>
+                    
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="background-color: var(--color-4); width: 15%;">Classe</th>
+                                    <th style="background-color: var(--color-4); width: 25%;">Representação Física</th>
+                                    <th style="background-color: var(--color-4); width: 25%;">Valor no Almoxarifado</th>
+                                    <th style="background-color: var(--color-4);">Disposição Física Ideal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Classe A</strong></td>
+                                    <td>Aproximadamente 20% das peças</td>
+                                    <td>Aproximadamente 80% do valor</td>
+                                    <td>Próximo à portaria do almoxarifado, em locais trancados ou de acesso controlado por biometria.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Classe B</strong></td>
+                                    <td>Aproximadamente 30% das peças</td>
+                                    <td>Aproximadamente 15% do valor</td>
+                                    <td>Estantes intermediárias, organizadas em gaveteiros de altura média.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Classe C</strong></td>
+                                    <td>Aproximadamente 50% das peças</td>
+                                    <td>Aproximadamente 5% do valor</td>
+                                    <td>Prateleiras superiores ou áreas distantes do balcão (itens volumosos de baixo valor, como EPIs comuns).</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h3>2.7. Endereçamento e Identificação Visual (Kamban)</h3>
+                    <p>O almoxarifado depende de identificação por coordenadas claras de localização (ex: Corredor A - Estante 3 - Prateleira D - Gaveta 2) e do uso de identificação visual rápida nas frentes dos gaveteiros de peças.</p>
+                    
+                    <div class="img-container">
+                        <img src="https://images.unsplash.com/photo-1586528116244-63300020cef0?auto=format&fit=crop&w=800&q=80" alt="Prateleiras com caixas plásticas de bins organizadoras de peças e etiquetas de código de barras">
+                    </div>
+
+                    <div class="real-example" style="background-color: #ecfdf5; border-left-color: var(--color-4); color: #065f46;">
+                        <strong>Melhoria de Processo Kanban no Almoxarifado:</strong>
+                        <p>Ao implementar sinalizadores coloridos (cartões verdes, amarelos e vermelhos) na frente de bins de parafusos e componentes, o almoxarife consegue identificar visualmente e sem abrir os gaveteiros quais peças estão em nível crítico de ressuprimento, agilizando as rondas diárias de conferência visual.</p>
+                    </div>
+
+                    <h3>Protocolo de Recebimento de Insumos</h3>
+                    <ul class="checklist">
+                        <li><input type="checkbox"> Conferir a Nota Fiscal de Entrada com o Pedido de Compra gerado pelo sistema.</li>
+                        <li><input type="checkbox"> Inspecionar fisicamente as peças (procurar avarias, oxidações ou divergência de modelo técnico).</li>
+                        <li><input type="checkbox"> Identificar o item com etiqueta de código de barras e armazenar no endereço correto de bin cadastrado.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- SEÇÃO 5: MÉTODOS DE SAÍDA (FIFO, FEFO, LIFO) -->
+            <section id="sistemas-armazenamento">
+                <div class="section-banner" style="background-image: url('https://images.unsplash.com/photo-1549194388-f61be84a6e9e?auto=format&fit=crop&w=1200&q=80');">
+                    <div class="section-header-tag">
+                        <h2>5. Diretrizes de Movimentação e Saída de Materiais</h2>
+                    </div>
+                </div>
+                <div class="section-content">
+                    <h3>3.1. Controle de Fluxos Internos de Almoxarifado</h3>
+                    <p>O manuseio e a liberação de itens do almoxarifado devem seguir rotinas lógicas específicas de controle para impedir perdas financeiras e obsolescência de insumos.</p>
+
+                    <h4>3.1.1. FIFO / PEPS (Primeiro que Entra, Primeiro que Sai)</h4>
+                    <p>Indispensável para o almoxarifado de suprimentos de produção. Garante que os lotes de matérias-primas e insumos de embalagem mais antigos sejam entregues primeiro à fábrica, evitando acúmulo de poeira e envelhecimento de materiais.</p>
+                    
+                    <div class="img-container">
+                        <img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80" alt="Organização estrutural de almoxarifado de peças e componentes industriais">
+                    </div>
+
+                    <h4>3.1.2. FEFO / PVPS (Primeiro que Vence, Primeiro que Sai)</h4>
+                    <p>Método vital para almoxarifados químicos e operacionais que mantêm tintas, resinas, óleos lubrificantes industriais, colas e selantes. A entrega das embalagens é coordenada estritamente com base na data de vencimento do fabricante.</p>
+                    
+                    <div class="real-example" style="background-color: #f5f3ff; border-left-color: var(--color-5); color: #5b21b6;">
+                        <strong>Aplicação de FEFO na Manutenção:</strong>
+                        <p>Tubos de silicone industrial de vedação possuem datas de validade curtas. O almoxarife deve arrumar as prateleiras de forma que os tubos com vencimento mais próximo fiquem posicionados na frente (Frente de Gôndola), enquanto os novos lotes com maior validade fiquem empilhados ao fundo do endereço.</p>
+                    </div>
+
+                    <h4>3.1.3. LIFO / UEPS (Último que Entra, Primeiro que Sai)</h4>
+                    <p>Uso estritamente físico e restrito a materiais brutos e homogêneos que não perdem propriedades (ex: areia industrial, brita ou minérios em baias de armazenamento), simplificando a logística de retirada física direta do topo do lote.</p>
+
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="background-color: var(--color-5);">Método de Fluxo</th>
+                                    <th style="background-color: var(--color-5);">Indicação de Uso no Almoxarifado</th>
+                                    <th style="background-color: var(--color-5);">Impacto Operacional Directo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>FIFO (PEPS)</strong></td>
+                                    <td>Componentes elétricos, mangueiras hidráulicas, fiações.</td>
+                                    <td>Evita o ressecamento de borrachas e oxidação de contatos de metal.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>FEFO (PVPS)</strong></td>
+                                    <td>Óleos hidráulicos, graxas, tintas e solventes químicos.</td>
+                                    <td>Garante aplicação de produtos químicos com a eficácia técnica homologada.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>LIFO (UEPS)</strong></td>
+                                    <td>Materiais secos a granel em pilhas abertas e sem validade.</td>
+                                    <td>Reduz a movimentação interna, mas exige auditorias de acúmulo de fundo.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <!-- Script de Interatividade -->
+    <script>
+        // Lógica do Menu Hamburger
+        const hamburgerBtn = document.getElementById('hamburger-btn');
+        const navMenu = document.getElementById('nav-menu');
+
+        hamburgerBtn.addEventListener('click', () => {
+            navMenu.classList.toggle('active');
+            hamburgerBtn.classList.toggle('open');
+        });
+
+        // Fechar o menu ao clicar em um link (no mobile) e rolar suavemente
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                navMenu.classList.remove('active');
+                
+                // Rolar suavemente até o elemento correspondente
+                const targetId = link.getAttribute('href');
+                const targetSection = document.querySelector(targetId);
+                if (targetSection) {
+                    e.preventDefault();
+                    targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+
+        // Checklists Interativos
+        document.querySelectorAll('.checklist li').forEach(item => {
+            const checkbox = item.querySelector('input[type="checkbox"]');
+            
+            checkbox.addEventListener('change', () => {
+                if(checkbox.checked) {
+                    item.classList.add('checked');
+                } else {
+                    item.classList.remove('checked');
+                }
+            });
+
+            item.addEventListener('click', (e) => {
+                if (e.target !== checkbox) {
+                    checkbox.checked = !checkbox.checked;
+                    checkbox.dispatchEvent(new Event('change'));
+                }
+            });
+        });
+    </script>
+</body>
+</html>
